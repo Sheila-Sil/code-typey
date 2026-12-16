@@ -27,6 +27,7 @@ import Toolbar from "./components/Toolbar.jsx";
 import TypingZone from "./components/TypingZone.jsx";
 import StatsStrip from "./components/StatsStrip.jsx";
 import Analysis from "./components/Analysis.jsx";
+import Keyboard from "./components/Keyboard.jsx";
 import CustomTextDialog from "./components/CustomTextDialog.jsx";
 
 const CUSTOM = { id: "custom", topic: "custom", title: "your own code" };
@@ -56,7 +57,9 @@ export default function App() {
 
   const [series, setSeries] = useState([]);
   const [trendScope, setTrendScope] = useState("bucket");
-  const [analysisOpen, setAnalysisOpen] = useState(Boolean(profile.settings.analysisOpen));
+  const [heatMode, setHeatMode] = useState(profile.settings.heatMode || "misses");
+  const [showKeyboard, setShowKeyboard] = useState(profile.settings.keyboard !== false);
+  const [lastPress, setLastPress] = useState(null);
   const [analysisTab, setAnalysisTab] = useState(profile.settings.analysisTab || "progress");
   const [sharedRun] = useState(readSharedRun);
   const [lastRun, setLastRun] = useState(null);
@@ -137,6 +140,11 @@ export default function App() {
   useEffect(() => {
     if (mode === "drill" && !drill) setDrill(makeDrill(lang));
   }, [mode, drill, lang, makeDrill]);
+
+  /* Overscroll and the area behind the page should be the same paper. */
+  useEffect(() => {
+    document.documentElement.style.backgroundColor = theme === "dark" ? "#18110c" : "#f2ead9";
+  }, [theme]);
 
   useEffect(() => {
     writeUrlState({ lang, division, mode, topic });
@@ -224,6 +232,19 @@ export default function App() {
 
   const session = useTypingSession(text, handleComplete);
 
+  /* Every keystroke goes through here so the keyboard can flash the key. */
+  const pressCount = useRef(0);
+  const handleChar = useCallback(
+    (ch) => {
+      if (session.status !== "done") {
+        pressCount.current += 1;
+        setLastPress({ ch, ok: ch === text[session.cursor], n: pressCount.current });
+      }
+      session.pressChar(ch);
+    },
+    [session.status, session.cursor, session.pressChar, text] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
   /* ------------------------------- settings ------------------------------- */
 
   const persistSettings = useCallback((patch) => {
@@ -298,12 +319,15 @@ export default function App() {
   }, [theme, persistSettings, refocus]);
 
   const handleReset = useCallback(() => {
-    const fresh = { ...clearProfile(), settings: { theme, lang, division, layout, mode, syntax } };
+    const fresh = {
+      ...clearProfile(),
+      settings: { theme, lang, division, layout, mode, syntax, heatMode, keyboard: showKeyboard },
+    };
     setProfile(fresh);
     saveProfile(fresh);
     setSeries([]);
     setLastRun(null);
-  }, [theme, lang, division, layout, mode, syntax]);
+  }, [theme, lang, division, layout, mode, syntax, heatMode, showKeyboard]);
 
   const handleUseCustom = useCallback(
     (value) => {
@@ -368,11 +392,11 @@ export default function App() {
       } else if (e.key === "Enter") {
         e.preventDefault();
         refocus();
-        session.pressChar("\n");
+        handleChar("\n");
       } else if (e.key.length === 1) {
         e.preventDefault();
         refocus();
-        session.pressChar(e.key);
+        handleChar(e.key);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -380,17 +404,25 @@ export default function App() {
   }, [
     session.status,
     session.restart,
-    session.pressChar,
+    handleChar,
     session.pressBackspace,
     nextLesson,
     dialogOpen,
     refocus,
   ]);
 
-  const toggleAnalysis = useCallback(() => {
-    setAnalysisOpen((wasOpen) => {
-      persistSettings({ analysisOpen: !wasOpen });
-      return !wasOpen;
+  const chooseHeatMode = useCallback(
+    (value) => {
+      setHeatMode(value);
+      persistSettings({ heatMode: value });
+    },
+    [persistSettings]
+  );
+
+  const toggleKeyboard = useCallback(() => {
+    setShowKeyboard((on) => {
+      persistSettings({ keyboard: !on });
+      return !on;
     });
     refocus();
   }, [persistSettings, refocus]);
@@ -408,88 +440,100 @@ export default function App() {
 
   const analysisSummary = useMemo(() => {
     const parts = [];
-    if (profile.totals.lessons) parts.push(`${profile.totals.lessons} runs`);
-    if (best) parts.push(`best ${best.netWpm} wpm`);
+    if (profile.totals.lessons)
+      parts.push(`${profile.totals.lessons} run${profile.totals.lessons === 1 ? "" : "s"} so far`);
+    if (best) parts.push(`best here ${best.netWpm} wpm`);
     const worst = topConfusions(profile.confusions, { limit: 1, minCount: 2 })[0];
-    if (worst) parts.push(`${displayChar(worst.expected)} → ${displayChar(worst.typed)}`);
+    if (worst) parts.push(`most common slip ${displayChar(worst.expected)} for ${displayChar(worst.typed)}`);
     return parts.join("  ·  ");
   }, [profile.totals.lessons, profile.confusions, best]);
   const shownPoolSize = loading
     ? manifestPoolSize(lang, division)
     : filterPool(pool, topic).length;
 
+  const running = session.status === "running" && !session.paused;
+  const nextChar = session.status !== "done" && text ? text[session.cursor] : null;
+  const poolLabel = isCustom ? "your code" : isDrill ? `drill · ${lang}` : `${langLabel(lang)} · ${division}`;
+
   return (
-    <div className="tt-root" data-theme={theme}>
-      <div className="tt-window">
-        <div className="tt-titlebar">
-          <span className="dots">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="tt-titletext">
-            codetypey — {isCustom ? "custom" : isDrill ? `drill/${lang}` : `${lang}/${division}`}
-          </span>
-          <span className="tt-titlebar-actions">
-            <button
-              className="tt-syntax"
-              onClick={toggleSyntax}
-              aria-pressed={syntax}
-              aria-label="Toggle syntax colouring"
-              title="syntax colouring"
-            >
-              {syntax ? "colour on" : "colour off"}
-            </button>
-            <button className="tt-theme" onClick={toggleTheme} aria-label="Toggle colour theme">
-              {theme === "dark" ? "light" : "dark"}
-            </button>
-          </span>
-        </div>
-
-        <div className="tt-body">
-          <header className="tt-head">
+    <div className="tt-root" data-theme={theme} data-running={running ? "true" : undefined}>
+      <div className="tt-page">
+        <header className="tt-head">
+          <div className="tt-masthead">
             <h1>
-              <span className="tt-dollar">$</span> CodeTypey
+              CodeTypey
             </h1>
-            <p>{CORPUS_SIZE} contest patterns across {LANGUAGES.length} languages.</p>
-          </header>
-
-          {sharedRun && (
-            <div className="tt-shared">
-              shared run: <strong>{sharedRun.netWpm} wpm</strong> at {sharedRun.accuracy}% on{" "}
-              {sharedRun.lang}/{sharedRun.division}
-            </div>
-          )}
-
-          <Toolbar
-            lang={lang}
-            division={division}
-            mode={mode}
-            topic={topic}
-            topics={topics}
-            poolSize={shownPoolSize}
-            loading={loading}
-            customActive={isCustom}
-            onLang={handleLang}
-            onDivision={handleDivision}
-            onMode={handleMode}
-            onTopic={handleTopic}
-            onNext={nextLesson}
-            onRetry={session.restart}
-            onCustom={() => setDialogOpen(true)}
-            onRefocus={refocus}
-          />
-
-          {loadError && (
-            <div className="tt-error">
-              couldn't load the {lang} snippets
-              <button className="tt-btn ghost" onClick={() => handleLang(lang)}>
-                retry
+            <p className="tt-standfirst">
+              Typing practice for contest code: the brackets, arrows and semicolons that cost
+              you time on the clock.
+            </p>
+          </div>
+          <div className="tt-dateline">
+            <span>
+              {CORPUS_SIZE} patterns · {LANGUAGES.length} languages · four divisions
+            </span>
+            <span className="tt-dateline-pool">{poolLabel}</span>
+            <span className="tt-titlebar-actions">
+              <button
+                className="tt-syntax tt-link"
+                onClick={toggleSyntax}
+                aria-pressed={syntax}
+                aria-label="Toggle syntax colouring"
+              >
+                Syntax colour <b>{syntax ? "on" : "off"}</b>
               </button>
-            </div>
-          )}
+              <button
+                className="tt-link"
+                onClick={toggleKeyboard}
+                aria-pressed={showKeyboard}
+                aria-label="Toggle keyboard"
+              >
+                Keyboard <b>{showKeyboard ? "on" : "off"}</b>
+              </button>
+              <button className="tt-theme tt-link" onClick={toggleTheme} aria-label="Toggle colour theme">
+                {theme === "dark" ? "Light" : "Dark"} paper
+              </button>
+            </span>
+          </div>
+        </header>
 
-          <main className="tt-main">
+        {sharedRun && (
+          <div className="tt-shared">
+            Someone sent you a run: <strong>{sharedRun.netWpm} wpm</strong> at {sharedRun.accuracy}%
+            accuracy on {langLabel(sharedRun.lang)} · {sharedRun.division}. See if you can beat it.
+          </div>
+        )}
+
+        <Toolbar
+          lang={lang}
+          division={division}
+          mode={mode}
+          topic={topic}
+          topics={topics}
+          poolSize={shownPoolSize}
+          loading={loading}
+          customActive={isCustom}
+          onLang={handleLang}
+          onDivision={handleDivision}
+          onMode={handleMode}
+          onTopic={handleTopic}
+          onNext={nextLesson}
+          onRetry={session.restart}
+          onCustom={() => setDialogOpen(true)}
+          onRefocus={refocus}
+        />
+
+        {loadError && (
+          <div className="tt-error">
+            Couldn’t load the {langLabel(lang)} snippets.
+            <button className="tt-btn ghost" onClick={() => handleLang(lang)}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        <main className="tt-main">
+          <div className="tt-stage">
             {text ? (
               <TypingZone
                 text={text}
@@ -506,7 +550,7 @@ export default function App() {
                 syntax={syntax}
                 outcome={session.status === "done" ? lastRun : null}
                 focusToken={focusToken}
-                onChar={session.pressChar}
+                onChar={handleChar}
                 onBackspace={session.pressBackspace}
                 onRetry={() => {
                   session.restart();
@@ -516,9 +560,11 @@ export default function App() {
                   nextLesson();
                   refocus();
                 }}
+                onShare={lastRun ? handleShare : null}
+                copied={copied}
               />
             ) : (
-              <div className="tt-zone tt-zone-empty">{loading ? "loading…" : "no lesson"}</div>
+              <div className="tt-zone tt-zone-empty">{loading ? "Loading…" : "No lesson"}</div>
             )}
 
             <StatsStrip
@@ -529,35 +575,53 @@ export default function App() {
               total={session.total}
               typedCount={session.typedCount}
             />
+          </div>
 
-            {session.status === "done" && lastRun && (
-              <button className="tt-btn ghost tt-share" onClick={handleShare}>
-                {copied ? "link copied" : "share this run"}
-              </button>
-            )}
-
-            <Analysis
-              open={analysisOpen}
-              tab={analysisTab}
-              onToggle={toggleAnalysis}
-              onTab={chooseTab}
-              summary={analysisSummary}
-              profile={profile}
-              session={session}
-              series={series}
-              lang={lang}
-              division={division}
+          {showKeyboard && (
+            <Keyboard
+              charStats={profile.charStats}
+              bigrams={profile.bigrams}
+              backspaces={session.backspaces}
               layout={layout}
               onLayout={handleLayout}
-              trendScope={trendScope}
-              onTrendScope={setTrendScope}
-              onReset={handleReset}
+              mode={heatMode}
+              onMode={chooseHeatMode}
+              nextChar={nextChar}
+              lastPress={lastPress}
+              active={session.status === "running"}
+              onRefocus={refocus}
             />
-          </main>
-        </div>
+          )}
+
+          <Analysis
+            tab={analysisTab}
+            onTab={chooseTab}
+            summary={analysisSummary}
+            profile={profile}
+            series={series}
+            lang={lang}
+            division={division}
+            layout={layout}
+            trendScope={trendScope}
+            onTrendScope={setTrendScope}
+            onReset={handleReset}
+          />
+        </main>
+
+        <footer className="tt-colophon">
+          <p>
+            <kbd>esc</kbd> restart · <kbd>⏎</kbd> next lesson when finished · indentation is filled in
+            for you · the clock stops after three idle seconds
+          </p>
+          <p>Your profile lives in this browser only. Nothing is sent anywhere.</p>
+        </footer>
       </div>
 
       <CustomTextDialog open={dialogOpen} onClose={closeDialog} onUse={handleUseCustom} />
     </div>
   );
+}
+
+function langLabel(id) {
+  return LANGUAGES.find((l) => l.id === id)?.label ?? id;
 }

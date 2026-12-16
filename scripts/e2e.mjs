@@ -51,7 +51,7 @@ async function stat(label) {
     (cells, want) => {
       for (const c of cells) {
         if (c.querySelector(".tt-strip-label")?.textContent.trim() === want) {
-          return c.firstElementChild.textContent.trim();
+          return c.querySelector(".tt-strip-value").textContent.trim();
         }
       }
       return null;
@@ -60,12 +60,10 @@ async function stat(label) {
   );
 }
 
-/** The analysis panels are collapsed by default; open one by tab name. */
+/** The report sits below the keyboard; open one of its sections by name. */
+const TAB_NAMES = { progress: "Progress", keys: "Mistakes", pace: "Pace", history: "Ledger" };
 async function openTab(name) {
-  const isOpen = await page.$$eval(".tt-tabs", (n) => n.length > 0);
-  if (!isOpen) await page.click(".tt-analysis-toggle");
-  await page.waitForSelector(".tt-tabs");
-  await page.click(`.tt-tab:text-is("${name}")`);
+  await page.click(`.tt-tab:has-text("${TAB_NAMES[name] || name}")`);
   await page.waitForSelector(".tt-tabpanel .tt-card");
 }
 
@@ -189,12 +187,14 @@ await page.reload({ waitUntil: "domcontentloaded" });
 await waitForLesson();
 await openTab("history");
 ok("history survives a reload", (await page.$$eval(".log-row", (n) => n.length)) === before);
-await openTab("keys");
 ok(
   "the weak-key model survives a reload",
-  (await page.$$eval(".kb-key[style*='rgba(255']", (n) => n.length)) >= 1
+  (await page.$$eval(".kb-key[data-heat]:not([data-heat='0'])", (n) => n.length)) >= 1
 );
-ok("the analysis section remembers it was open", (await page.$$(".tt-tabs")).length === 1);
+ok(
+  "the report remembers which section was open",
+  (await page.$eval(".tt-tab.on", (e) => e.textContent)).includes("Ledger")
+);
 
 /* ============================ 7. drill mode ========================== */
 log("\ndrill mode");
@@ -231,10 +231,7 @@ for (const [label, action] of [
   ["theme toggle", () => page.click(".tt-theme")],
   [
     "layout select",
-    async () => {
-      await openTab("keys");
-      await page.selectOption('select[aria-label="Keyboard layout"]', "colemak");
-    },
+    () => page.selectOption('select[aria-label="Keyboard layout"]', "colemak"),
   ],
   ["division select", () => page.selectOption('select[aria-label="Division"]', "gold")],
 ]) {
@@ -251,11 +248,28 @@ for (const [label, action] of [
 
 /* ========================= 10. keyboard layout ======================= */
 log("\nlayouts");
-await openTab("keys");
 const colemakHome = await page.$$eval(".kb-row:nth-child(3) .kb-key .u", (n) =>
   n.map((x) => x.textContent).join("")
 );
 ok("heatmap redraws for colemak", colemakHome.includes("arst"), colemakHome);
+
+log("\nkeyboard guide");
+await page.keyboard.press("Escape");
+await waitForLesson();
+const guide = await page.evaluate(() => {
+  const cur = document.querySelector(".tt-code .ch.current")?.textContent;
+  const next = document.querySelector(".kb-key.next");
+  return { cur, keyText: next?.textContent || "" };
+});
+ok(
+  "the keyboard outlines the key for the next character",
+  guide.cur === "⏎" ? Boolean(guide.keyText) : guide.keyText.includes(guide.cur.toLowerCase()),
+  `${guide.cur} -> ${guide.keyText.replace(/\s+/g, " ").trim()}`
+);
+for (const mode of ["Speed", "Usage", "Misses"]) {
+  await page.click(`.seg-btn:has-text("${mode}")`);
+}
+ok("heatmap modes switch", (await page.$eval(".seg-btn.on", (e) => e.textContent)) === "Misses");
 
 /* ======================== 11. accessibility ========================== */
 log("\naccessibility");
@@ -357,17 +371,14 @@ await page.click(".tt-syntax");
 
 const resetBtn = ".tt-btn.danger";
 ok("reset is not in the toolbar", (await page.$$(".tt-bar .tt-btn.danger")).length === 0);
-if ((await page.getAttribute(".tt-analysis-toggle", "aria-expanded")) !== "true") {
-  await page.click(".tt-analysis-toggle");
-}
-await page.click('.tt-tab:has-text("history")');
+await openTab("history");
 await page.click(resetBtn);
 ok(
   "reset asks for a second click instead of wiping at once",
-  /again/.test(await page.$eval(resetBtn, (e) => e.textContent))
+  /again/i.test(await page.$eval(resetBtn, (e) => e.textContent))
 );
 await page.click(resetBtn);
-ok("the second click resets", /reset profile/.test(await page.$eval(resetBtn, (e) => e.textContent)));
+ok("the second click resets", /reset profile/i.test(await page.$eval(resetBtn, (e) => e.textContent)));
 
 /* ========================== 13. mobile layout ======================== */
 log("\nmobile");

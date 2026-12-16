@@ -4,6 +4,8 @@ import { speakChar, speakRun } from "../engine/speech.js";
 import { difficultyBand } from "../engine/difficulty.js";
 import { highlight } from "../engine/highlight.js";
 
+const BANDS = ["light", "moderate", "heavy", "brutal"];
+
 /**
  * The typing surface.
  *
@@ -36,6 +38,8 @@ export default function TypingZone({
   onBackspace,
   onRetry,
   onNext,
+  onShare,
+  copied,
 }) {
   const inputRef = useRef(null);
   const cursorRef = useRef(null);
@@ -151,6 +155,50 @@ export default function TypingZone({
   const done = status === "done";
   const tokens = useMemo(() => (syntax ? highlight(text, lang) : null), [syntax, text, lang]);
   const band = snippet?.difficulty != null ? difficultyBand(snippet.difficulty) : null;
+  // Each line is its own block so the gutter can number it.
+  const lineRanges = useMemo(() => {
+    const out = [];
+    let start = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === "\n") {
+        out.push([start, i + 1]);
+        start = i + 1;
+      }
+    }
+    if (start < text.length || !out.length) out.push([start, text.length]);
+    return out;
+  }, [text]);
+
+  const renderRange = (from, to) => {
+    const spans = [];
+    for (let i = from; i < to; i++) {
+      const c = text[i];
+      // Belt and braces: a lesson swap must never be able to crash the app,
+      // even if some future change reintroduces a render-order mismatch.
+      const entry = entries[i] || { state: "pending" };
+      let cls = "ch";
+      if (autoMask[i]) cls += " auto";
+      else if (entry.state === CORRECT) cls += " correct";
+      else if (entry.state === WRONG) cls += " incorrect";
+      else cls += " pending";
+      if (c === " ") cls += " sp";
+      else if (c === "\n") cls += " nl";
+      const tok = tokens?.[i];
+      if (tok) cls += ` tk-${tok}`;
+
+      const isCursor = i === cursor && !done;
+      if (isCursor) cls += " current";
+
+      spans.push(
+        <span key={i} className={cls} ref={isCursor ? cursorRef : undefined}>
+          {displayChar(c)}
+        </span>
+      );
+    }
+    return spans;
+  };
+
+  const lineLabel = `line ${Math.min(lineIndex + 1, lines.length)} of ${lines.length}`;
 
   return (
     <div className="tt-zone" onMouseDown={focusInput}>
@@ -184,17 +232,25 @@ export default function TypingZone({
       <div className="tt-zone-head">
         <div className="tt-snippet-meta">
           <span className="tt-topic">{snippet?.topic}</span>
-          <span className="tt-title">{snippet?.title}</span>
+          <h2 className="tt-title">{snippet?.title}</h2>
+        </div>
+        <div className="tt-zone-aside">
           {band && (
             <span
               className={`tt-diff ${band}`}
               title={`measured typing difficulty ${snippet.difficulty} of 100`}
             >
+              <span className="tt-diff-bars" aria-hidden="true">
+                {[0, 1, 2, 3].map((n) => (
+                  <i key={n} className={n <= BANDS.indexOf(band) ? "on" : ""} />
+                ))}
+              </span>
               {band}
+              <span className="tt-diff-score">{snippet.difficulty}</span>
             </span>
           )}
+          <span className={`tt-zone-hint${paused ? " paused" : ""}`}>{paused ? "paused" : lineLabel}</span>
         </div>
-        <div className="tt-zone-hint">{paused ? "paused" : "⏎ enter · · space"}</div>
       </div>
 
       {drill && (
@@ -220,35 +276,16 @@ export default function TypingZone({
 
       {!focused && status !== "done" && (
         <button className="tt-resume" onClick={focusInput} tabIndex={-1} aria-hidden="true">
-          click or press any key to resume
+          Click, or press any key, to resume
         </button>
       )}
 
       <pre className="tt-code" ref={codeRef} aria-hidden="true">
-        {text.split("").map((c, i) => {
-          // Belt and braces: a lesson swap must never be able to crash the app,
-          // even if some future change reintroduces a render-order mismatch.
-          const entry = entries[i] || { state: "pending" };
-          let cls = "ch";
-          if (autoMask[i]) cls += " auto";
-          else if (entry.state === CORRECT) cls += " correct";
-          else if (entry.state === WRONG) cls += " incorrect";
-          else cls += " pending";
-          const tok = tokens?.[i];
-          if (tok) cls += ` tk-${tok}`;
-
-          const isCursor = i === cursor && !done;
-          if (isCursor) cls += " current";
-
-          return (
-            <React.Fragment key={i}>
-              <span className={cls} ref={isCursor ? cursorRef : undefined}>
-                {displayChar(c)}
-              </span>
-              {c === "\n" && "\n"}
-            </React.Fragment>
-          );
-        })}
+        {lineRanges.map(([from, to], li) => (
+          <span className={`ln${li === lineIndex && !done ? " here" : ""}`} key={li}>
+            {renderRange(from, to)}
+          </span>
+        ))}
       </pre>
 
       <div className="tt-sr-only" role="status" aria-live="polite">
@@ -260,13 +297,13 @@ export default function TypingZone({
       {done && (
         <div className="tt-done">
           <div className="tt-done-stats">
-            <div>
+            <div className="lead">
               <strong>{live.netWpm}</strong>
               <span>net wpm</span>
             </div>
             <div>
               <strong>{live.accuracy}%</strong>
-              <span>accuracy</span>
+              <span>first-try accuracy</span>
             </div>
             <div>
               <strong>{live.rawWpm}</strong>
@@ -276,11 +313,16 @@ export default function TypingZone({
           {outcome?.counts && <BestNote outcome={outcome} />}
           <div className="tt-done-actions">
             <button className="tt-btn" onClick={onNext}>
-              next <kbd>⏎</kbd>
+              Next <kbd>⏎</kbd>
             </button>
             <button className="tt-btn ghost" onClick={onRetry}>
-              retry <kbd>esc</kbd>
+              Retry <kbd>esc</kbd>
             </button>
+            {onShare && (
+              <button className="tt-btn ghost tt-share" onClick={onShare}>
+                {copied ? "Link copied" : "Copy a link to this run"}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -295,19 +337,19 @@ function BestNote({ outcome }) {
     return (
       <div className="tt-best-note new">
         {prevBest
-          ? `new personal best, +${netWpm - prevBest.netWpm} over ${prevBest.netWpm} wpm`
-          : "first personal best here"}
+          ? `A new personal best, ${netWpm - prevBest.netWpm} wpm better than your ${prevBest.netWpm}.`
+          : "Your first personal best in this pool."}
       </div>
     );
   }
   if (accuracy < 90 && (!prevBest || netWpm > prevBest.netWpm)) {
-    return <div className="tt-best-note">bests need 90% accuracy, so this one doesn't count</div>;
+    return <div className="tt-best-note">Fast, but bests need 90% accuracy, so this one doesn’t count.</div>;
   }
   if (!prevBest) return null;
   const gap = prevBest.netWpm - netWpm;
   return (
     <div className="tt-best-note">
-      {gap === 0 ? "tied" : `${gap} wpm off`} your best of {prevBest.netWpm}
+      {gap === 0 ? "Level with" : `${gap} wpm short of`} your best of {prevBest.netWpm}.
     </div>
   );
 }

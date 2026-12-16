@@ -13,26 +13,41 @@ export default function BigramPanel({ bigrams }) {
 
   return (
     <div className="tt-card">
-      <h3>transitions</h3>
+      <h3>Slowest transitions</h3>
       {slowest.length ? (
-        <div className="bigram-list">
-          {slowest.map(({ pair, avgMs, n }) => (
-            <div className="bigram-row" key={pair}>
-              <span className="bigram-pair">
-                {displayChar(pair[0])}
-                {displayChar(pair[1])}
-              </span>
-              <span className="bigram-bar">
-                <span className="bigram-fill" style={{ width: `${(avgMs / peak) * 100}%` }} />
-              </span>
-              <span className="bigram-ms" title={`${n} samples`}>
-                {avgMs}ms
-              </span>
-            </div>
-          ))}
-        </div>
+        <table className="tt-table bigram-table">
+          <thead>
+            <tr>
+              <th scope="col">Pair</th>
+              <th scope="col" className="bar-col">
+                <span className="tt-sr-only">relative time</span>
+              </th>
+              <th scope="col" className="num">Avg</th>
+            </tr>
+          </thead>
+          <tbody>
+            {slowest.map(({ pair, avgMs, n }) => (
+              <tr className="bigram-row" key={pair}>
+                <td>
+                  <span className="keycap">
+                    {displayChar(pair[0])}
+                    {displayChar(pair[1])}
+                  </span>
+                </td>
+                <td className="bar-col">
+                  <span className="bar">
+                    <span style={{ width: `${(avgMs / peak) * 100}%` }} />
+                  </span>
+                </td>
+                <td className="num" title={`${n} samples`}>
+                  {avgMs} ms
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       ) : (
-        <div className="empty-note">not enough data yet</div>
+        <p className="empty-note">Not enough timing data yet. A pair needs three samples.</p>
       )}
     </div>
   );

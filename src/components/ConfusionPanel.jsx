@@ -33,34 +33,46 @@ export default function ConfusionPanel({ confusions, layout }) {
 
   return (
     <div className="tt-card">
-      <h3>mistakes</h3>
+      <h3>What you press instead</h3>
       {rows.length ? (
         <>
-          <div className="confusion-list">
-            {rows.map((c) => (
-              <div className="confusion-row" key={c.expected + c.typed}>
-                <span className="confusion-pair">
-                  <span className="want">{displayChar(c.expected)}</span>
-                  <span className="arrow">→</span>
-                  <span className="got">{displayChar(c.typed)}</span>
-                </span>
-                <span className={`confusion-kind ${c.kind}`}>{ERROR_LABELS[c.kind]}</span>
-                <span className="confusion-count">{c.count}×</span>
-              </div>
-            ))}
-          </div>
+          <table className="tt-table confusion-table">
+            <thead>
+              <tr>
+                <th scope="col">Wanted</th>
+                <th scope="col">Pressed</th>
+                <th scope="col">Likely cause</th>
+                <th scope="col" className="num">Times</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr className="confusion-row" key={c.expected + c.typed}>
+                  <td>
+                    <span className="keycap want">{displayChar(c.expected)}</span>
+                  </td>
+                  <td>
+                    <span className="keycap got">{displayChar(c.typed)}</span>
+                  </td>
+                  <td className={`confusion-kind ${c.kind}`}>{ERROR_LABELS[c.kind]}</td>
+                  <td className="num confusion-count">{c.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           {summary && (
-            <div className="confusion-summary">
-              {summary.map((s) => (
+            <p className="confusion-summary">
+              {summary.map((s, i) => (
                 <span key={s.kind}>
-                  {ERROR_LABELS[s.kind]} {s.share}%
+                  {i > 0 && <span className="sep"> · </span>}
+                  {ERROR_LABELS[s.kind]} <strong>{s.share}%</strong>
                 </span>
               ))}
-            </div>
+            </p>
           )}
         </>
       ) : (
-<div className="empty-note">no repeated mistakes yet</div>
+        <p className="empty-note">No repeated mistakes yet. A substitution shows up here once it happens twice.</p>
       )}
     </div>
   );
