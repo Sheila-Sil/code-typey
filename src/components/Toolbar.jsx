@@ -2,20 +2,18 @@ import React, { useRef } from "react";
 import { LANGUAGES, DIVISIONS } from "../data/index.js";
 
 const MODES = [
-  { id: "snippets", label: "Snippets", hint: "contest patterns" },
-  { id: "drill", label: "Drill", hint: "your weak keys" },
+  { id: "snippets", label: "snippets", hint: "contest patterns" },
+  { id: "drill", label: "drill", hint: "your weak keys" },
 ];
 
 /**
- * The setup, written as a sentence: "Practise c++ at bronze, all topics."
- * Three selects read as one clause, so you can see what you're training at a
- * glance without scanning a row of labelled boxes.
+ * Language and division are short, fixed lists, so they are laid out flat:
+ * one click, and you can see every option without opening anything. Topic
+ * varies per pool and can run to a dozen entries, so it stays a select.
  *
  * Every control hands focus back to the typing surface once it has done its
- * job, otherwise clicking "next" leaves focus on the button and the next
- * thing you type goes nowhere. Selects are the exception: a keyboard user
- * arrowing through options would be yanked out mid-choice, so focus only
- * returns when the interaction started with a pointer.
+ * job, otherwise the next thing you type goes nowhere. The topic select only
+ * does so after a pointer interaction, so arrowing through it still works.
  */
 export default function Toolbar({
   lang,
@@ -27,8 +25,6 @@ export default function Toolbar({
   onDivision,
   onMode,
   onTopic,
-  onNext,
-  onRetry,
   onCustom,
   onRefocus,
   customActive,
@@ -36,20 +32,6 @@ export default function Toolbar({
   loading,
 }) {
   const pointerRef = useRef(false);
-
-  const selectProps = {
-    onPointerDown: () => {
-      pointerRef.current = true;
-    },
-    onKeyDown: () => {
-      pointerRef.current = false;
-    },
-  };
-
-  const afterSelect = () => {
-    if (pointerRef.current) onRefocus?.();
-    pointerRef.current = false;
-  };
 
   const act = (fn) => () => {
     fn();
@@ -59,69 +41,55 @@ export default function Toolbar({
   const drilling = mode === "drill" && !customActive;
 
   return (
-    <div className="tt-bar">
-      <div className="tt-setup">
-        <span className="tt-setup-word">Practise</span>
-        <label className="pick">
-          <span className="pick-label" aria-hidden="true">
-            {LANGUAGES.find((l) => l.id === lang)?.label}
-          </span>
-          <select
-            {...selectProps}
-            className="tt-select"
-            value={lang}
-            aria-label="Language"
-            onChange={(e) => {
-              onLang(e.target.value);
-              afterSelect();
-            }}
+    <nav className="tt-bar" aria-label="Practice settings">
+      <div className="opts" role="group" aria-label="Language">
+        {LANGUAGES.map((l) => (
+          <button
+            key={l.id}
+            className={`opt${lang === l.id ? " on" : ""}`}
+            aria-pressed={lang === l.id}
+            data-lang={l.id}
+            onClick={act(() => onLang(l.id))}
           >
-            {LANGUAGES.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="tt-setup-word">at</span>
-        <label className="pick">
-          <span className="pick-label" aria-hidden="true">
-            {division}
-          </span>
-          <select
-            {...selectProps}
-            className="tt-select"
-            value={division}
-            aria-label="Division"
-            onChange={(e) => {
-              onDivision(e.target.value);
-              afterSelect();
-            }}
+            {l.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="opts" role="group" aria-label="Division">
+        {DIVISIONS.map((d) => (
+          <button
+            key={d.id}
+            className={`opt${division === d.id ? " on" : ""}`}
+            aria-pressed={division === d.id}
+            data-division={d.id}
+            onClick={act(() => onDivision(d.id))}
           >
-            {DIVISIONS.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="tt-setup-word">on</span>
-        <label className={`pick${drilling ? " off" : ""}`}>
-          <span className="pick-label" aria-hidden="true">
-            {drilling ? "your weak keys" : topics.includes(topic) ? topic : "all topics"}
-          </span>
+            {d.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="opts topic-opt">
+        <label className="topic">
+          <span className="topic-key">topic</span>
           <select
-            {...selectProps}
             value={topics.includes(topic) ? topic : "all"}
             aria-label="Topic"
-            className="tt-select tt-select-topic"
-            disabled={mode === "drill"}
+            disabled={drilling}
+            onPointerDown={() => {
+              pointerRef.current = true;
+            }}
+            onKeyDown={() => {
+              pointerRef.current = false;
+            }}
             onChange={(e) => {
               onTopic(e.target.value);
-              afterSelect();
+              if (pointerRef.current) onRefocus?.();
+              pointerRef.current = false;
             }}
           >
-            <option value="all">all topics</option>
+            <option value="all">all</option>
             {topics.map((t) => (
               <option key={t} value={t}>
                 {t}
@@ -129,43 +97,30 @@ export default function Toolbar({
             ))}
           </select>
         </label>
-        <span className="tt-pool">
-          {loading ? "loading…" : `${poolSize} snippet${poolSize === 1 ? "" : "s"}`}
-        </span>
+        <span className="tt-pool">{loading || drilling ? "" : `${poolSize} snippet${poolSize === 1 ? "" : "s"}`}</span>
       </div>
 
-      <div className="tt-bar-right">
-        <span className="tt-modes" role="group" aria-label="Practice mode">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              className={`tt-mode${mode === m.id && !customActive ? " on" : ""}`}
-              aria-pressed={mode === m.id && !customActive}
-              title={m.hint}
-              onClick={act(() => onMode(m.id))}
-            >
-              {m.label}
-            </button>
-          ))}
+      <div className="opts modes" role="group" aria-label="Practice mode">
+        {MODES.map((m) => (
           <button
-            className={`tt-mode${customActive ? " on" : ""}`}
-            aria-pressed={customActive}
-            title="code you paste in"
-            onClick={onCustom}
+            key={m.id}
+            className={`opt tt-mode${mode === m.id && !customActive ? " on" : ""}`}
+            aria-pressed={mode === m.id && !customActive}
+            title={m.hint}
+            onClick={act(() => onMode(m.id))}
           >
-            Your code
+            {m.label}
           </button>
-        </span>
-
-        <span className="tt-actions">
-          <button className="tt-btn" onClick={act(onNext)}>
-            Next
-          </button>
-          <button className="tt-btn ghost" onClick={act(onRetry)}>
-            Retry <kbd>esc</kbd>
-          </button>
-        </span>
+        ))}
+        <button
+          className={`opt tt-mode${customActive ? " on" : ""}`}
+          aria-pressed={customActive}
+          title="code you paste in"
+          onClick={onCustom}
+        >
+          paste
+        </button>
       </div>
-    </div>
+    </nav>
   );
 }

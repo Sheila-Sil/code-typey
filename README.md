@@ -52,7 +52,7 @@ picking an existing snippet — far more repetitions of what you're bad at.
 language and division; it resets to `all` when either changes.
 
 **Syntax colouring** tints keywords, types, strings, numbers and comments: muted ahead of
-the cursor, full strength once typed. "Syntax colour" in the masthead turns it off.
+the cursor, full strength once typed. "colour" in the header turns it off.
 
 **Personal bests are called out.** The result panel says whether a run set a new best for
 that language and division, and by how much, or how far off it was. Bests need 90% accuracy.
@@ -67,18 +67,19 @@ opposite-hand shift when one is needed, and flashes each press: ink if right, re
 It is also the heatmap. Each keycap is split so the shifted and plain characters are
 coloured separately: missing `:` and missing `;` are different problems. It has three
 readings: **misses** (first-try error rate), **speed** (average time to reach the key) and
-**usage**. Hover a key for its numbers. "Keyboard" in the masthead hides it.
+**usage**. Hover a key for its numbers. "keyboard" in the header hides it.
 
-**The page stays out of the way.** While the clock runs, everything except the code,
-the scoreboard and the keyboard fades back. The report sits below the keyboard in four
-sections: progress, mistakes (substitutions and your weakest keys), pace and the ledger.
+**The page stays out of the way.** Languages and divisions are plain one-click options;
+numbers sit in one row under the code. While the clock runs, everything except the code,
+the numbers and the keyboard fades back. Statistics sit below the keyboard in four
+sections: progress, mistakes (substitutions and your weakest keys), pace and history.
 
 **Profile** in `localStorage`: per-character error rates, transition timings, confusions,
 history, bests and settings. v1 profiles are migrated. The first visit follows the OS
-light/dark preference. "Reset profile" sits at the foot of the ledger and needs a second click.
+light/dark preference. "reset profile" sits at the foot of history and needs a second click.
 
-**Two papers.** Light is cream with brown-black ink; dark is deep espresso with cream ink.
-Type is set in Newsreader and IBM Plex Mono, with ligatures off so `!=` stays two keys.
+**Two grounds:** a very dark brown and a cream, one amber accent. Type is Schibsted
+Grotesk and Fragment Mono, with ligatures off so `!=` stays two keys.
 
 **Layouts:** QWERTY, Colemak, Dvorak — driving both the keyboard and the adjacency test
 behind next-door-key classification.

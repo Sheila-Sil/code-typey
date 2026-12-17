@@ -28,7 +28,7 @@ export default function ResetButton({ onReset }) {
       onBlur={() => setConfirming(false)}
       aria-live="polite"
     >
-      {confirming ? "Click again to erase everything" : "Reset profile"}
+      {confirming ? "click again to erase" : "reset profile"}
     </button>
   );
 }

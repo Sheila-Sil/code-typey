@@ -25,7 +25,7 @@ function minutes(ms) {
 export default function SessionLog({ history, totals }) {
   return (
     <div className="tt-card log-card">
-      <h3>Recent runs</h3>
+      <h3>recent runs</h3>
       {history.length ? (
         <>
           <p className="tt-totals">
@@ -36,17 +36,17 @@ export default function SessionLog({ history, totals }) {
               <strong>{totals.keystrokes.toLocaleString()}</strong> keystrokes
             </span>
             <span>
-              <strong>{minutes(totals.activeMs)}</strong> at the keyboard
+              <strong>{minutes(totals.activeMs)}</strong> typing
             </span>
           </p>
           <table className="tt-table log-table">
             <thead>
               <tr>
-                <th scope="col">When</th>
-                <th scope="col">Pool</th>
-                <th scope="col" className="num">Difficulty</th>
-                <th scope="col" className="num">Net wpm</th>
-                <th scope="col" className="num">Accuracy</th>
+                <th scope="col">when</th>
+                <th scope="col">pool</th>
+                <th scope="col" className="num">difficulty</th>
+                <th scope="col" className="num">wpm</th>
+                <th scope="col" className="num">accuracy</th>
               </tr>
             </thead>
             <tbody>
@@ -54,7 +54,7 @@ export default function SessionLog({ history, totals }) {
                 <tr className="log-row" key={h.ts}>
                   <td className="log-time">{whenLabel(h.ts)}</td>
                   <td className="tag">
-                    {h.lang === "custom" ? "your code" : `${langLabel(h.lang)} · ${h.division}`}
+                    {h.lang === "custom" ? "your code" : `${langLabel(h.lang)} / ${h.division}`}
                   </td>
                   <td className="num dim">{h.difficulty ?? "–"}</td>
                   <td className="num wpm">{h.netWpm}</td>
@@ -65,7 +65,7 @@ export default function SessionLog({ history, totals }) {
           </table>
         </>
       ) : (
-        <p className="empty-note">No runs yet. Your first finished lesson starts the ledger.</p>
+        <p className="empty-note">no runs yet</p>
       )}
     </div>
   );

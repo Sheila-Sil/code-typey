@@ -23,17 +23,17 @@ export default function WeakKeys({ charStats }) {
 
   return (
     <div className="tt-card">
-      <h3>Weakest keys</h3>
+      <h3>weakest keys</h3>
       {rows.length ? (
         <table className="tt-table weak-table">
           <thead>
             <tr>
-              <th scope="col">Key</th>
-              <th scope="col" className="num">Missed</th>
+              <th scope="col">key</th>
+              <th scope="col" className="num">missed</th>
               <th scope="col" className="bar-col">
                 <span className="tt-sr-only">share</span>
               </th>
-              <th scope="col" className="num">Of</th>
+              <th scope="col" className="num">of</th>
             </tr>
           </thead>
           <tbody>
@@ -55,7 +55,7 @@ export default function WeakKeys({ charStats }) {
         </table>
       ) : (
         <p className="empty-note">
-          Nothing stands out yet. Keys need {MIN_ATTEMPTS} or more attempts before they’re ranked.
+          nothing yet — a key needs {MIN_ATTEMPTS} attempts
         </p>
       )}
     </div>

@@ -61,7 +61,7 @@ async function stat(label) {
 }
 
 /** The report sits below the keyboard; open one of its sections by name. */
-const TAB_NAMES = { progress: "Progress", keys: "Mistakes", pace: "Pace", history: "Ledger" };
+const TAB_NAMES = { progress: "progress", keys: "mistakes", pace: "pace", history: "history" };
 async function openTab(name) {
   await page.click(`.tt-tab:has-text("${TAB_NAMES[name] || name}")`);
   await page.waitForSelector(".tt-tabpanel .tt-card");
@@ -129,16 +129,10 @@ const run1 = await typeLesson({ typoOn: ";", typoCount: 2, typoAt: 3 });
 const typed = run1.length;
 ok("nothing left pending", (await page.$$(".tt-code .ch.pending")).length === 0);
 
-const banner = await page.$$eval(".tt-done-stats div", (d) =>
-  d.map((x) => x.querySelector("strong").textContent)
-);
-const panelNet = parseInt(await stat("net wpm"), 10);
+const panelNet = parseInt(await stat("wpm"), 10);
 const panelAcc = parseInt(await stat("accuracy"), 10);
-ok(
-  "banner and live panel agree",
-  parseInt(banner[0], 10) === panelNet && parseInt(banner[1], 10) === panelAcc,
-  `${banner[0]}/${panelNet} wpm, ${banner[1]}/${panelAcc}%`
-);
+const verdict = await page.$eval(".tt-verdict", (e) => e.textContent.trim());
+ok("the result is summarised in one line", verdict.length > 0 && panelNet > 0, `${verdict} · ${panelNet} wpm`);
 ok("the deliberate typo cost accuracy", panelAcc < 100 && panelAcc > 80, `${panelAcc}%`);
 ok("every character was counted", (await stat("characters")) === `${typed}/${typed}`);
 
@@ -193,7 +187,7 @@ ok(
 );
 ok(
   "the report remembers which section was open",
-  (await page.$eval(".tt-tab.on", (e) => e.textContent)).includes("Ledger")
+  (await page.$eval(".tt-tab.on", (e) => e.textContent)).includes("history")
 );
 
 /* ============================ 7. drill mode ========================== */
@@ -213,7 +207,7 @@ page.on("request", (r) => {
   if (/\/assets\/(rust|go|javascript|python|java|cpp)-/.test(r.url())) chunkRequests.push(r.url());
 });
 await page.click('.tt-mode[title*="contest"]');
-await page.selectOption('select[aria-label="Language"]', "rust");
+await page.click('.opt[data-lang="rust"]');
 await waitForLesson();
 ok(
   "switching language fetches only that language's chunk",
@@ -227,13 +221,13 @@ ok("rust snippets load", rustTitle.length > 0, rustTitle);
 /* ====================== 9. focus returns to input ==================== */
 log("\nfocus handling");
 for (const [label, action] of [
-  ["next button", () => page.click(".tt-bar .tt-btn:not(.ghost)")],
+  ["next button", () => page.click(".tt-next")],
   ["theme toggle", () => page.click(".tt-theme")],
   [
     "layout select",
-    () => page.selectOption('select[aria-label="Keyboard layout"]', "colemak"),
+    () => page.click('.layout-opt:has-text("colemak")'),
   ],
-  ["division select", () => page.selectOption('select[aria-label="Division"]', "gold")],
+  ["division option", () => page.click('.opt[data-division="gold"]')],
 ]) {
   await action();
   await waitForLesson();
@@ -266,10 +260,10 @@ ok(
   guide.cur === "⏎" ? Boolean(guide.keyText) : guide.keyText.includes(guide.cur.toLowerCase()),
   `${guide.cur} -> ${guide.keyText.replace(/\s+/g, " ").trim()}`
 );
-for (const mode of ["Speed", "Usage", "Misses"]) {
+for (const mode of ["speed", "usage", "misses"]) {
   await page.click(`.seg-btn:has-text("${mode}")`);
 }
-ok("heatmap modes switch", (await page.$eval(".seg-btn.on", (e) => e.textContent)) === "Misses");
+ok("heatmap modes switch", (await page.$eval(".seg-btn.on", (e) => e.textContent)) === "misses");
 
 /* ======================== 11. accessibility ========================== */
 log("\naccessibility");
@@ -333,14 +327,14 @@ await page.goto(`${URL}?lang=python&division=gold&run=python.gold.84.97`, {
 await waitForLesson();
 const sharedText = await page.$eval(".tt-shared", (el) => el.innerText);
 ok("a shared run renders from the url alone", /84 wpm/.test(sharedText), sharedText.replace(/\n/g, " "));
-ok("a shared link restores its language", (await page.$eval('select[aria-label="Language"]', (e) => e.value)) === "python");
+ok("a shared link restores its language", (await page.$eval(".opt[data-lang].on", (e) => e.dataset.lang)) === "python");
 
 const junk = await page.goto(`${URL}?lang=nonsense&division=zzz&run=evil.evil.999.999`, {
   waitUntil: "domcontentloaded",
 }).then(() => page.waitForSelector(".tt-code .ch")).then(() =>
   page.evaluate(() => ({
     shared: document.querySelectorAll(".tt-shared").length,
-    lang: document.querySelector('select[aria-label="Language"]').value,
+    lang: document.querySelector(".opt[data-lang].on").dataset.lang,
   }))
 );
 ok("a malformed url is ignored rather than trusted", junk.shared === 0 && junk.lang !== "nonsense", `lang fell back to ${junk.lang}`);

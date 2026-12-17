@@ -4,7 +4,6 @@ import { speakChar, speakRun } from "../engine/speech.js";
 import { difficultyBand } from "../engine/difficulty.js";
 import { highlight } from "../engine/highlight.js";
 
-const BANDS = ["light", "moderate", "heavy", "brutal"];
 
 /**
  * The typing surface.
@@ -198,7 +197,7 @@ export default function TypingZone({
     return spans;
   };
 
-  const lineLabel = `line ${Math.min(lineIndex + 1, lines.length)} of ${lines.length}`;
+  const lineLabel = `${Math.min(lineIndex + 1, lines.length)}/${lines.length} lines`;
 
   return (
     <div className="tt-zone" onMouseDown={focusInput}>
@@ -231,37 +230,40 @@ export default function TypingZone({
 
       <div className="tt-zone-head">
         <div className="tt-snippet-meta">
-          <span className="tt-topic">{snippet?.topic}</span>
           <h2 className="tt-title">{snippet?.title}</h2>
-        </div>
-        <div className="tt-zone-aside">
-          {band && (
-            <span
-              className={`tt-diff ${band}`}
-              title={`measured typing difficulty ${snippet.difficulty} of 100`}
-            >
-              <span className="tt-diff-bars" aria-hidden="true">
-                {[0, 1, 2, 3].map((n) => (
-                  <i key={n} className={n <= BANDS.indexOf(band) ? "on" : ""} />
-                ))}
+          <p className="tt-meta">
+            <span className="tt-topic">{snippet?.topic}</span>
+            {band && (
+              <span
+                className={`tt-diff ${band}`}
+                title={`measured typing difficulty ${snippet.difficulty} of 100`}
+              >
+                {band} {snippet.difficulty}
               </span>
-              {band}
-              <span className="tt-diff-score">{snippet.difficulty}</span>
+            )}
+            <span className={`tt-zone-hint${paused ? " paused" : ""}`}>
+              {paused ? "paused" : lineLabel}
             </span>
+          </p>
+          {drill && (
+            <p className="tt-drill-note">
+              {drill.coldStart
+                ? "warm-up drill"
+                : `drilling ${drill.targets.map(displayChar).join(" ")}${
+                    drill.pairs.length ? `   ${drill.pairs.join("  ")}` : ""
+                  }`}
+            </p>
           )}
-          <span className={`tt-zone-hint${paused ? " paused" : ""}`}>{paused ? "paused" : lineLabel}</span>
+        </div>
+        <div className="tt-zone-actions">
+          <button className="tt-btn ghost" onClick={onRetry}>
+            retry <kbd>esc</kbd>
+          </button>
+          <button className="tt-btn tt-next" onClick={onNext}>
+            next <kbd>{done ? "↵" : "→"}</kbd>
+          </button>
         </div>
       </div>
-
-      {drill && (
-        <div className="tt-drill-note">
-          {drill.coldStart
-            ? "warm-up drill"
-            : `drilling ${drill.targets.map(displayChar).join(" ")}${
-                drill.pairs.length ? ` · ${drill.pairs.join("  ")}` : ""
-              }`}
-        </div>
-      )}
 
       <div
         className="tt-progress"
@@ -276,7 +278,7 @@ export default function TypingZone({
 
       {!focused && status !== "done" && (
         <button className="tt-resume" onClick={focusInput} tabIndex={-1} aria-hidden="true">
-          Click, or press any key, to resume
+          press any key to resume
         </button>
       )}
 
@@ -296,34 +298,14 @@ export default function TypingZone({
 
       {done && (
         <div className="tt-done">
-          <div className="tt-done-stats">
-            <div className="lead">
-              <strong>{live.netWpm}</strong>
-              <span>net wpm</span>
-            </div>
-            <div>
-              <strong>{live.accuracy}%</strong>
-              <span>first-try accuracy</span>
-            </div>
-            <div>
-              <strong>{live.rawWpm}</strong>
-              <span>raw wpm</span>
-            </div>
-          </div>
-          {outcome?.counts && <BestNote outcome={outcome} />}
-          <div className="tt-done-actions">
-            <button className="tt-btn" onClick={onNext}>
-              Next <kbd>⏎</kbd>
+          <p className="tt-verdict">
+            {outcome?.counts ? <BestNote outcome={outcome} /> : "done"}
+          </p>
+          {onShare && (
+            <button className="tt-link tt-share" onClick={onShare}>
+              {copied ? "link copied" : "copy link to this run"}
             </button>
-            <button className="tt-btn ghost" onClick={onRetry}>
-              Retry <kbd>esc</kbd>
-            </button>
-            {onShare && (
-              <button className="tt-btn ghost tt-share" onClick={onShare}>
-                {copied ? "Link copied" : "Copy a link to this run"}
-              </button>
-            )}
-          </div>
+          )}
         </div>
       )}
     </div>
@@ -335,21 +317,15 @@ function BestNote({ outcome }) {
   const { isBest, prevBest, netWpm, accuracy } = outcome;
   if (isBest) {
     return (
-      <div className="tt-best-note new">
-        {prevBest
-          ? `A new personal best, ${netWpm - prevBest.netWpm} wpm better than your ${prevBest.netWpm}.`
-          : "Your first personal best in this pool."}
-      </div>
+      <span className="new">
+        {prevBest ? `new best, +${netWpm - prevBest.netWpm} wpm` : "first best in this pool"}
+      </span>
     );
   }
   if (accuracy < 90 && (!prevBest || netWpm > prevBest.netWpm)) {
-    return <div className="tt-best-note">Fast, but bests need 90% accuracy, so this one doesn’t count.</div>;
+    return <span>under 90% accuracy, not counted as a best</span>;
   }
-  if (!prevBest) return null;
+  if (!prevBest) return <span>done</span>;
   const gap = prevBest.netWpm - netWpm;
-  return (
-    <div className="tt-best-note">
-      {gap === 0 ? "Level with" : `${gap} wpm short of`} your best of {prevBest.netWpm}.
-    </div>
-  );
+  return <span>{gap === 0 ? `tied your best, ${prevBest.netWpm}` : `${gap} wpm off your best of ${prevBest.netWpm}`}</span>;
 }

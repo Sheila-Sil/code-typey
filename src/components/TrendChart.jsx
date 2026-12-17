@@ -112,7 +112,7 @@ export default function TrendChart({ history, lang, division, scope, onScope }) 
   return (
     <div className="tt-card trend-card">
       <h3>
-        Net speed, last {chart ? chart.count : 40} runs
+        net wpm, last {chart ? chart.count : 40} runs
         <span className="tt-scope">
           <button
             className={scope === "bucket" ? "on" : ""}
@@ -126,7 +126,7 @@ export default function TrendChart({ history, lang, division, scope, onScope }) 
             onClick={() => onScope("all")}
             aria-pressed={scope === "all"}
           >
-            everything
+            all
           </button>
         </span>
       </h3>
@@ -140,8 +140,8 @@ export default function TrendChart({ history, lang, division, scope, onScope }) 
                 {Math.abs(chart.delta)}
               </span>
               <span className="trend-delta-text">
-                wpm across {chart.count} runs, comparing the first third with the last.
-                <span className="trend-peak"> Peak {chart.peak}.</span>
+                wpm across {chart.count} runs, first third against last
+                <span className="trend-peak">peak {chart.peak}</span>
               </span>
             </div>
 
@@ -202,11 +202,11 @@ export default function TrendChart({ history, lang, division, scope, onScope }) 
             </div>
 
             <div className="trend-legend">
-              <span className="trend-key raw">each run</span>
-              <span className="trend-key smooth">rolling median of five</span>
+              <span className="trend-key raw">run</span>
+              <span className="trend-key smooth">median of 5</span>
             </div>
 
-            <h4 className="trend-sub">First-try accuracy</h4>
+            <h4 className="trend-sub">accuracy</h4>
             <div className="trend-plot" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
               <svg className="trend-chart" width={chart.W} height={ACC_H} role="img" aria-label="Accuracy per run">
                 {[chart.accMin, 100].map((t) => (
@@ -229,7 +229,7 @@ export default function TrendChart({ history, lang, division, scope, onScope }) 
           </>
         ) : (
           <p className="empty-note">
-            The chart starts after two finished runs{scope === "bucket" ? " in this pool" : ""}.
+            needs two runs{scope === "bucket" ? " in this pool" : ""}
           </p>
         )}
       </div>

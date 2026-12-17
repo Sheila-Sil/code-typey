@@ -13,16 +13,16 @@ export default function BigramPanel({ bigrams }) {
 
   return (
     <div className="tt-card">
-      <h3>Slowest transitions</h3>
+      <h3>slowest pairs</h3>
       {slowest.length ? (
         <table className="tt-table bigram-table">
           <thead>
             <tr>
-              <th scope="col">Pair</th>
+              <th scope="col">pair</th>
               <th scope="col" className="bar-col">
                 <span className="tt-sr-only">relative time</span>
               </th>
-              <th scope="col" className="num">Avg</th>
+              <th scope="col" className="num">avg</th>
             </tr>
           </thead>
           <tbody>
@@ -47,7 +47,7 @@ export default function BigramPanel({ bigrams }) {
           </tbody>
         </table>
       ) : (
-        <p className="empty-note">Not enough timing data yet. A pair needs three samples.</p>
+        <p className="empty-note">not enough data yet</p>
       )}
     </div>
   );

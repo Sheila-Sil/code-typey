@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { loadPool, CORPUS_SIZE, LANGUAGES, poolSize as manifestPoolSize } from "./data/index.js";
+import { loadPool, LANGUAGES, poolSize as manifestPoolSize } from "./data/index.js";
 import { pickSnippet } from "./engine/select.js";
 import { useTypingSession } from "./engine/useTypingSession.js";
 import {
@@ -143,7 +143,7 @@ export default function App() {
 
   /* Overscroll and the area behind the page should be the same paper. */
   useEffect(() => {
-    document.documentElement.style.backgroundColor = theme === "dark" ? "#18110c" : "#f2ead9";
+    document.documentElement.style.backgroundColor = theme === "dark" ? "#16100c" : "#efe8da";
   }, [theme]);
 
   useEffect(() => {
@@ -441,11 +441,11 @@ export default function App() {
   const analysisSummary = useMemo(() => {
     const parts = [];
     if (profile.totals.lessons)
-      parts.push(`${profile.totals.lessons} run${profile.totals.lessons === 1 ? "" : "s"} so far`);
-    if (best) parts.push(`best here ${best.netWpm} wpm`);
+      parts.push(`${profile.totals.lessons} run${profile.totals.lessons === 1 ? "" : "s"}`);
+    if (best) parts.push(`best ${best.netWpm} wpm`);
     const worst = topConfusions(profile.confusions, { limit: 1, minCount: 2 })[0];
-    if (worst) parts.push(`most common slip ${displayChar(worst.expected)} for ${displayChar(worst.typed)}`);
-    return parts.join("  ·  ");
+    if (worst) parts.push(`top slip ${displayChar(worst.expected)} → ${displayChar(worst.typed)}`);
+    return parts.join("   ");
   }, [profile.totals.lessons, profile.confusions, best]);
   const shownPoolSize = loading
     ? manifestPoolSize(lang, division)
@@ -453,56 +453,34 @@ export default function App() {
 
   const running = session.status === "running" && !session.paused;
   const nextChar = session.status !== "done" && text ? text[session.cursor] : null;
-  const poolLabel = isCustom ? "your code" : isDrill ? `drill · ${lang}` : `${langLabel(lang)} · ${division}`;
 
   return (
     <div className="tt-root" data-theme={theme} data-running={running ? "true" : undefined}>
       <div className="tt-page">
         <header className="tt-head">
-          <div className="tt-masthead">
-            <h1>
-              CodeTypey
-            </h1>
-            <p className="tt-standfirst">
-              Typing practice for contest code: the brackets, arrows and semicolons that cost
-              you time on the clock.
-            </p>
-          </div>
-          <div className="tt-dateline">
-            <span>
-              {CORPUS_SIZE} patterns · {LANGUAGES.length} languages · four divisions
-            </span>
-            <span className="tt-dateline-pool">{poolLabel}</span>
-            <span className="tt-titlebar-actions">
-              <button
-                className="tt-syntax tt-link"
-                onClick={toggleSyntax}
-                aria-pressed={syntax}
-                aria-label="Toggle syntax colouring"
-              >
-                Syntax colour <b>{syntax ? "on" : "off"}</b>
-              </button>
-              <button
-                className="tt-link"
-                onClick={toggleKeyboard}
-                aria-pressed={showKeyboard}
-                aria-label="Toggle keyboard"
-              >
-                Keyboard <b>{showKeyboard ? "on" : "off"}</b>
-              </button>
-              <button className="tt-theme tt-link" onClick={toggleTheme} aria-label="Toggle colour theme">
-                {theme === "dark" ? "Light" : "Dark"} paper
-              </button>
-            </span>
-          </div>
+          <h1>codetypey</h1>
+          <span className="tt-titlebar-actions">
+            <button
+              className="tt-syntax tt-link"
+              onClick={toggleSyntax}
+              aria-pressed={syntax}
+              aria-label="Toggle syntax colouring"
+            >
+              colour {syntax ? "on" : "off"}
+            </button>
+            <button
+              className="tt-link"
+              onClick={toggleKeyboard}
+              aria-pressed={showKeyboard}
+              aria-label="Toggle keyboard"
+            >
+              keyboard {showKeyboard ? "on" : "off"}
+            </button>
+            <button className="tt-theme tt-link" onClick={toggleTheme} aria-label="Toggle colour theme">
+              {theme === "dark" ? "cream" : "brown"}
+            </button>
+          </span>
         </header>
-
-        {sharedRun && (
-          <div className="tt-shared">
-            Someone sent you a run: <strong>{sharedRun.netWpm} wpm</strong> at {sharedRun.accuracy}%
-            accuracy on {langLabel(sharedRun.lang)} · {sharedRun.division}. See if you can beat it.
-          </div>
-        )}
 
         <Toolbar
           lang={lang}
@@ -517,19 +495,24 @@ export default function App() {
           onDivision={handleDivision}
           onMode={handleMode}
           onTopic={handleTopic}
-          onNext={nextLesson}
-          onRetry={session.restart}
           onCustom={() => setDialogOpen(true)}
           onRefocus={refocus}
         />
 
+        {sharedRun && (
+          <p className="tt-shared">
+            shared run <strong>{sharedRun.netWpm} wpm</strong> at {sharedRun.accuracy}% on{" "}
+            {langLabel(sharedRun.lang)} {sharedRun.division}
+          </p>
+        )}
+
         {loadError && (
-          <div className="tt-error">
-            Couldn’t load the {langLabel(lang)} snippets.
-            <button className="tt-btn ghost" onClick={() => handleLang(lang)}>
-              Try again
+          <p className="tt-error">
+            couldn’t load {langLabel(lang)}
+            <button className="tt-link" onClick={() => handleLang(lang)}>
+              retry
             </button>
-          </div>
+          </p>
         )}
 
         <main className="tt-main">
@@ -564,7 +547,7 @@ export default function App() {
                 copied={copied}
               />
             ) : (
-              <div className="tt-zone tt-zone-empty">{loading ? "Loading…" : "No lesson"}</div>
+              <div className="tt-zone tt-zone-empty">{loading ? "loading" : "no lesson"}</div>
             )}
 
             <StatsStrip
@@ -609,11 +592,15 @@ export default function App() {
         </main>
 
         <footer className="tt-colophon">
-          <p>
-            <kbd>esc</kbd> restart · <kbd>⏎</kbd> next lesson when finished · indentation is filled in
-            for you · the clock stops after three idle seconds
-          </p>
-          <p>Your profile lives in this browser only. Nothing is sent anywhere.</p>
+          <span>
+            <kbd>esc</kbd> restart
+          </span>
+          <span>
+            <kbd>↵</kbd> next, once finished
+          </span>
+          <span>indentation is typed for you</span>
+          <span>clock pauses after 3 s idle</span>
+          <span className="tt-colophon-right">stored in this browser only</span>
         </footer>
       </div>
 

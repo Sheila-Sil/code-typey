@@ -2,41 +2,31 @@ import React from "react";
 import { fmtTime } from "../engine/stats.js";
 
 /**
- * The live scoreboard. One figure is set large, net wpm, because it is the
- * one you're chasing. Everything else is a ledger line underneath, quiet
- * enough to ignore while you type.
+ * One row of numbers under the code. It is the same row during a run and
+ * after it, so there is a single place to look and nothing is shown twice.
  */
 export default function StatsStrip({ live, elapsedMs, paused, best, total, typedCount }) {
-  const rows = [
+  const cells = [
+    { key: "net", value: live.netWpm, label: "wpm", lead: true },
     { key: "acc", value: `${live.accuracy}%`, label: "accuracy" },
-    { key: "raw", value: live.rawWpm, label: "raw wpm" },
+    { key: "raw", value: live.rawWpm, label: "raw" },
     { key: "time", value: fmtTime(elapsedMs), label: paused ? "paused" : "time", dim: paused },
     { key: "chars", value: `${typedCount}/${total}`, label: "characters" },
     { key: "back", value: live.backspaces, label: "backspaces" },
   ];
-
-  const beat = best && live.netWpm > best.netWpm && typedCount > 20;
+  if (best) cells.push({ key: "best", value: best.netWpm, label: "best", best: true });
 
   return (
-    <aside className="tt-strip" aria-label="Live statistics">
-      <div className="tt-strip-cell hero">
-        <div className={`tt-strip-value big${beat ? " ahead" : ""}`}>{live.netWpm}</div>
-        <div className="tt-strip-label">net wpm</div>
-      </div>
-      <dl className="tt-ledger">
-        {rows.map((c) => (
-          <div className={`tt-strip-cell${c.dim ? " dim" : ""}`} key={c.key}>
-            <dt className="tt-strip-label">{c.label}</dt>
-            <dd className="tt-strip-value">{c.value}</dd>
-          </div>
-        ))}
-        {best && (
-          <div className="tt-strip-cell best">
-            <dt className="tt-strip-label">best here</dt>
-            <dd className="tt-strip-value">{best.netWpm}</dd>
-          </div>
-        )}
-      </dl>
-    </aside>
+    <dl className="tt-strip" aria-label="Live statistics">
+      {cells.map((c) => (
+        <div
+          className={`tt-strip-cell${c.lead ? " lead" : ""}${c.dim ? " dim" : ""}${c.best ? " best" : ""}`}
+          key={c.key}
+        >
+          <dt className="tt-strip-label">{c.label}</dt>
+          <dd className="tt-strip-value">{c.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

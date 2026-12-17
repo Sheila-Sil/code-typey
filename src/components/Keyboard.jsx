@@ -21,9 +21,9 @@ import { errorRate } from "../engine/stats.js";
  */
 
 const MODES = [
-  { id: "misses", label: "Misses" },
-  { id: "speed", label: "Speed" },
-  { id: "usage", label: "Usage" },
+  { id: "misses", label: "misses" },
+  { id: "speed", label: "speed" },
+  { id: "usage", label: "usage" },
 ];
 
 const MIN_SPEED_SAMPLES = 3;
@@ -93,7 +93,7 @@ function intensity(ch, mode, m) {
 
 function heat(t) {
   if (t <= 0) return undefined;
-  const pct = Math.round(14 + t * 78);
+  const pct = Math.round(12 + t * 80);
   return `color-mix(in oklab, var(--heat) ${pct}%, var(--key))`;
 }
 
@@ -101,11 +101,11 @@ function describe(ch, m) {
   if (ch === undefined) return null;
   const parts = [];
   const n = m.attempts[ch] || 0;
-  if (!n) return "not typed yet";
+  if (!n) return "no data";
   parts.push(`${n.toLocaleString()} typed`);
   if (n) parts.push(`${Math.round((m.miss[ch] || 0) * 100)}% missed`);
   const s = m.speed[ch];
-  if (s) parts.push(`${Math.round(s.ms)} ms to reach`);
+  if (s) parts.push(`${Math.round(s.ms)} ms`);
   return parts.join(" · ");
 }
 
@@ -155,8 +155,8 @@ export default function Keyboard({
     mode === "speed" ? Object.keys(m.speed).length === 0 : !hasData;
 
   const legend = useMemo(() => {
-    if (mode === "misses") return { lo: "0%", hi: `${Math.round(m.missPeak * 100)}% missed` };
-    if (mode === "usage") return { lo: "rarely", hi: `${m.usagePeak.toLocaleString()} typed` };
+    if (mode === "misses") return { lo: "0%", hi: `${Math.round(m.missPeak * 100)}%` };
+    if (mode === "usage") return { lo: "0", hi: m.usagePeak.toLocaleString() };
     return {
       lo: `${Math.round(m.speedMin)} ms`,
       hi: `${Math.round(m.speedMax)} ms`,
@@ -166,60 +166,48 @@ export default function Keyboard({
   const readout = hover
     ? hover.mod
       ? hover.mod
-      : hover.chars.map((c) => `${keyName(c)}  ${describe(c, m)}`).join("      ")
+      : hover.chars.map((c) => `${keyName(c)}  ${describe(c, m)}`).join("    ")
     : empty
     ? mode === "speed"
-      ? "Speed needs a few runs of timing data. Keep typing."
-      : "Finish a run and your misses will start to show here."
-    : "Hover a key for its numbers.";
+      ? "no timing data yet"
+      : "no data yet — finish a run"
+    : "hover a key for detail";
 
-  const pick = (fn) => (e) => {
-    fn(e);
+  const pick = (fn) => () => {
+    fn();
     onRefocus?.();
   };
 
   return (
-    <section className="kbd-section" aria-labelledby="kbd-heading">
-      <header className="kbd-head">
-        <h2 id="kbd-heading" className="section-title">
-          The keyboard
-        </h2>
-        <div className="kbd-controls">
-          <div className="seg" role="group" aria-label="Heatmap shows">
-            {MODES.map((x) => (
-              <button
-                key={x.id}
-                className={`seg-btn${mode === x.id ? " on" : ""}`}
-                aria-pressed={mode === x.id}
-                onClick={pick(() => onMode(x.id))}
-              >
-                {x.label}
-              </button>
-            ))}
-          </div>
-          <label className="pick pick-sm">
-            <span className="pick-label" aria-hidden="true">
-              {LAYOUTS[layout]?.label ?? layout}
-            </span>
-            <select
-              value={layout}
-              onChange={(e) => {
-                onLayout(e.target.value);
-                onRefocus?.();
-              }}
-              aria-label="Keyboard layout"
+    <section className="kbd-section" aria-label="Keyboard">
+      <div className="kbd-head">
+        <div className="opts" role="group" aria-label="Heatmap shows">
+          {MODES.map((x) => (
+            <button
+              key={x.id}
+              className={`opt seg-btn${mode === x.id ? " on" : ""}`}
+              aria-pressed={mode === x.id}
+              onClick={pick(() => onMode(x.id))}
             >
-              {Object.values(LAYOUTS).map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              {x.label}
+            </button>
+          ))}
         </div>
-      </header>
+        <div className="opts" role="group" aria-label="Keyboard layout">
+          {Object.values(LAYOUTS).map((l) => (
+            <button
+              key={l.id}
+              className={`opt layout-opt${layout === l.id ? " on" : ""}`}
+              aria-pressed={layout === l.id}
+              onClick={pick(() => onLayout(l.id))}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <div className={`kb kb-${mode}${active ? " live" : ""}`} onMouseLeave={() => setHover(null)}>
+      <div className={`kb${active ? " live" : ""}`} onMouseLeave={() => setHover(null)}>
         {rows.map((row, ri) => (
           <div className="kb-row" key={ri}>
             {row.map((k, ki) => {
@@ -235,8 +223,7 @@ export default function Keyboard({
                 if (k.backspace && mode === "misses" && backspaces > 0) {
                   bg = heat(Math.min(1, backspaces / 24));
                 }
-                const flash =
-                  lastPress && k.enter && lastPress.ch === "\n" ? lastPress : null;
+                const flash = lastPress && k.enter && lastPress.ch === "\n" ? lastPress : null;
                 return (
                   <div
                     key={ki}
@@ -244,15 +231,11 @@ export default function Keyboard({
                     style={{ flex, background: bg }}
                     onMouseEnter={() =>
                       setHover({
-                        mod: k.backspace
-                          ? `delete  —  ${backspaces} this run`
-                          : k.enter
-                          ? "return  —  newlines; indentation after them is filled in for you"
-                          : `${k.label}`,
+                        mod: k.backspace ? `backspace  ${backspaces} this run` : k.label,
                       })
                     }
                   >
-                    <span className="kb-mod">{k.backspace ? "delete" : k.enter ? "return" : k.label}</span>
+                    <span className="kb-mod">{k.backspace ? "⌫" : k.enter ? "↵" : k.label}</span>
                     {flash && <i key={flash.n} className={`kb-flash${flash.ok ? "" : " bad"}`} />}
                   </div>
                 );
@@ -264,39 +247,29 @@ export default function Keyboard({
               const isNext = target && !target.enter && target.r === ri && target.i === ki;
               const flash =
                 lastPress && (lastPress.ch === k.u || lastPress.ch === k.s) ? lastPress : null;
-              const hot = Math.max(tU, tS) > 0.62;
-              const chars = k.s && k.s !== k.u.toUpperCase() ? [k.u, k.s] : [k.u];
               const letter = /[a-z]/.test(k.u);
-
-              const title = isSpace
-                ? describe(" ", m)
-                : chars.map((c) => `${c}: ${describe(c, m)}`).join("\n");
+              const chars = letter ? [k.u] : k.s ? [k.u, k.s] : [k.u];
+              const split = k.s && !letter;
 
               return (
                 <div
                   key={ki}
                   className={`kb-key${isSpace ? " space" : ""}${isNext ? " next" : ""}${
-                    isNext && target.shifted ? " next-shift" : ""
-                  }${hot ? " hot" : ""}`}
-                  style={{ flex }}
+                    tU > 0.6 ? " hot-u" : ""
+                  }${(split ? tS : tU) > 0.6 ? " hot-s" : ""}`}
+                  style={{
+                    flex,
+                    // Shifted and plain characters are coloured separately:
+                    // missing ":" and missing ";" are different problems.
+                    background: split
+                      ? `linear-gradient(${heat(tS) || "var(--key)"} 50%, ${heat(tU) || "var(--key)"} 50%)`
+                      : heat(Math.max(tU, tS)),
+                  }}
                   data-heat={Math.round(Math.max(tU, tS) * 100)}
-                  title={title}
-                  onMouseEnter={() => setHover({ chars: letter ? [k.u] : chars })}
+                  onMouseEnter={() => setHover({ chars })}
                 >
-                  {k.s && !letter ? (
-                    <>
-                      <span className="kb-half top" style={{ background: heat(tS) }}>
-                        <span className="s">{k.s}</span>
-                      </span>
-                      <span className="kb-half bot" style={{ background: heat(tU) }}>
-                        <span className="u">{k.u}</span>
-                      </span>
-                    </>
-                  ) : (
-                    <span className="kb-half whole" style={{ background: heat(Math.max(tU, tS)) }}>
-                      <span className="u">{isSpace ? "" : k.u}</span>
-                    </span>
-                  )}
+                  {split && <span className="s">{k.s}</span>}
+                  <span className="u">{isSpace ? "" : k.u}</span>
                   {flash && <i key={flash.n} className={`kb-flash${flash.ok ? "" : " bad"}`} />}
                 </div>
               );
@@ -305,17 +278,16 @@ export default function Keyboard({
         ))}
       </div>
 
-      <footer className="kbd-foot">
-        <p className="kbd-readout" aria-live="off">
-          {readout}
-        </p>
-        <div className={`kbd-legend${empty ? " empty" : ""}`} aria-hidden={empty}>
-          <span>{mode === "speed" ? "quick" : legend.lo}</span>
-          <span className={`kbd-ramp ${mode}`} />
-          <span>{mode === "speed" ? `slow (${legend.hi})` : legend.hi}</span>
-        </div>
-      </footer>
+      <div className="kbd-foot">
+        <p className="kbd-readout">{readout}</p>
+        {!empty && (
+          <div className="kbd-legend" aria-hidden="true">
+            <span>{legend.lo}</span>
+            <span className="kbd-ramp" />
+            <span>{legend.hi}</span>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
-

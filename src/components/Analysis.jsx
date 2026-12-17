@@ -8,10 +8,10 @@ import SessionLog from "./SessionLog.jsx";
 import ResetButton from "./ResetButton.jsx";
 
 const TABS = [
-  { id: "progress", label: "Progress" },
-  { id: "keys", label: "Mistakes" },
-  { id: "pace", label: "Pace" },
-  { id: "history", label: "Ledger" },
+  { id: "progress", label: "progress" },
+  { id: "keys", label: "mistakes" },
+  { id: "pace", label: "pace" },
+  { id: "history", label: "history" },
 ];
 
 /**
@@ -33,27 +33,22 @@ export default function Analysis({
   onReset,
 }) {
   return (
-    <section className="tt-analysis" aria-labelledby="report-heading">
-      <header className="tt-analysis-head">
-        <h2 id="report-heading" className="section-title">
-          The report
-        </h2>
+    <section className="tt-analysis" aria-label="Statistics">
+      <div className="tt-analysis-head">
+        <div className="tt-tabs opts" role="tablist" aria-label="Statistics">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              className={`opt tt-tab${tab === t.id ? " on" : ""}`}
+              onClick={() => onTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
         {summary && <p className="tt-analysis-summary">{summary}</p>}
-      </header>
-
-      <div className="tt-tabs" role="tablist" aria-label="Report sections">
-        {TABS.map((t, i) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            className={`tt-tab${tab === t.id ? " on" : ""}`}
-            onClick={() => onTab(t.id)}
-          >
-            <span className="tt-tab-num">{String(i + 1).padStart(2, "0")}</span>
-            {t.label}
-          </button>
-        ))}
       </div>
 
       <div className={`tt-tabpanel tab-${tab}`} role="tabpanel">
@@ -85,7 +80,7 @@ export default function Analysis({
           <>
             <SessionLog history={profile.history} totals={profile.totals} />
             <div className="tt-danger-zone">
-              <span>Clears runs, bests and weak-key statistics stored on this device.</span>
+              <span>erases runs, bests and key statistics in this browser</span>
               <ResetButton onReset={onReset} />
             </div>
           </>

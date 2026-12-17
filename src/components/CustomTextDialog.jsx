@@ -42,10 +42,9 @@ export default function CustomTextDialog({ open, onClose, onUse }) {
             onUse(cleaned);
           }
         }} role="dialog" aria-modal="true" aria-label="Practise your own code">
-        <h3>Practise your own code</h3>
+        <h3>paste code</h3>
         <p className="tt-modal-note">
-          Paste anything you want to get faster at. Tabs become four spaces, trailing whitespace is
-          trimmed, and indentation will be filled in for you as usual.
+          tabs become four spaces; indentation is filled in as usual
         </p>
         <textarea
           ref={areaRef}
@@ -53,17 +52,17 @@ export default function CustomTextDialog({ open, onClose, onUse }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           spellCheck="false"
-          placeholder="Paste code here"
+          placeholder=""
         />
         <div className="tt-modal-actions">
           <span className="tt-modal-count">
-            {cleaned.length.toLocaleString()} characters · <kbd>esc</kbd> to cancel
+            {cleaned.length.toLocaleString()} characters
           </span>
           <button className="tt-btn ghost" onClick={onClose}>
-            Cancel
+            cancel
           </button>
           <button className="tt-btn" disabled={tooShort} onClick={() => onUse(cleaned)}>
-            Practise this
+            practise
           </button>
         </div>
       </div>

@@ -33,16 +33,16 @@ export default function ConfusionPanel({ confusions, layout }) {
 
   return (
     <div className="tt-card">
-      <h3>What you press instead</h3>
+      <h3>substitutions</h3>
       {rows.length ? (
         <>
           <table className="tt-table confusion-table">
             <thead>
               <tr>
-                <th scope="col">Wanted</th>
-                <th scope="col">Pressed</th>
-                <th scope="col">Likely cause</th>
-                <th scope="col" className="num">Times</th>
+                <th scope="col">wanted</th>
+                <th scope="col">pressed</th>
+                <th scope="col">cause</th>
+                <th scope="col" className="num">×</th>
               </tr>
             </thead>
             <tbody>
@@ -72,7 +72,7 @@ export default function ConfusionPanel({ confusions, layout }) {
           )}
         </>
       ) : (
-        <p className="empty-note">No repeated mistakes yet. A substitution shows up here once it happens twice.</p>
+        <p className="empty-note">none repeated yet</p>
       )}
     </div>
   );

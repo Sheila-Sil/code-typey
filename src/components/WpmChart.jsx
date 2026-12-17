@@ -41,7 +41,7 @@ export default function WpmChart({ series }) {
 
   return (
     <div className="tt-card">
-      <h3>Last run, second by second</h3>
+      <h3>last run</h3>
       <div ref={wrapRef}>
         {chart ? (
           <div className="trend-plot" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
@@ -77,7 +77,7 @@ export default function WpmChart({ series }) {
             )}
           </div>
         ) : (
-          <p className="empty-note">Finish a run to see where it sped up and where it stalled.</p>
+          <p className="empty-note">no run yet</p>
         )}
       </div>
     </div>
