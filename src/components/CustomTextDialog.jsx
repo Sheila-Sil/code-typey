@@ -30,24 +30,39 @@ export default function CustomTextDialog({ open, onClose, onUse }) {
 
   return (
     <div className="tt-modal-backdrop" onMouseDown={onClose}>
-      <div className="tt-modal" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label="Practise your own code">
+      <div
+        className="tt-modal"
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            onClose();
+          } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !tooShort) {
+            e.preventDefault();
+            onUse(cleaned);
+          }
+        }} role="dialog" aria-modal="true" aria-label="Practise your own code">
         <h3>paste code</h3>
-<p className="tt-modal-note">Tabs become four spaces.</p>
+        <p className="tt-modal-note">
+          tabs become four spaces; indentation is filled in as usual
+        </p>
         <textarea
           ref={areaRef}
           className="tt-textarea"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           spellCheck="false"
-          placeholder="paste some code…"
+          placeholder=""
         />
         <div className="tt-modal-actions">
-          <span className="tt-modal-count">{cleaned.length} characters</span>
+          <span className="tt-modal-count">
+            {cleaned.length.toLocaleString()} characters
+          </span>
           <button className="tt-btn ghost" onClick={onClose}>
             cancel
           </button>
           <button className="tt-btn" disabled={tooShort} onClick={() => onUse(cleaned)}>
-            practise this
+            practise
           </button>
         </div>
       </div>

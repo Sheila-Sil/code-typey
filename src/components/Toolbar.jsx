@@ -7,13 +7,13 @@ const MODES = [
 ];
 
 /**
- * Every control here hands focus back to the typing surface once it has done
- * its job — otherwise clicking "next" leaves focus on the button and the next
- * thing you type goes nowhere.
+ * Language and division are short, fixed lists, so they are laid out flat:
+ * one click, and you can see every option without opening anything. Topic
+ * varies per pool and can run to a dozen entries, so it stays a select.
  *
- * Selects are the exception: a keyboard user arrowing through options would be
- * yanked out of the control mid-choice, so focus is only returned when the
- * interaction started with a pointer.
+ * Every control hands focus back to the typing surface once it has done its
+ * job, otherwise the next thing you type goes nowhere. The topic select only
+ * does so after a pointer interaction, so arrowing through it still works.
  */
 export default function Toolbar({
   lang,
@@ -25,8 +25,6 @@ export default function Toolbar({
   onDivision,
   onMode,
   onTopic,
-  onNext,
-  onRetry,
   onCustom,
   onRefocus,
   customActive,
@@ -35,94 +33,78 @@ export default function Toolbar({
 }) {
   const pointerRef = useRef(false);
 
-  const selectProps = {
-    className: "tt-select",
-    onPointerDown: () => {
-      pointerRef.current = true;
-    },
-    onKeyDown: () => {
-      pointerRef.current = false;
-    },
-  };
-
-  const afterSelect = () => {
-    if (pointerRef.current) onRefocus?.();
-    pointerRef.current = false;
-  };
-
   const act = (fn) => () => {
     fn();
     onRefocus?.();
   };
 
+  const drilling = mode === "drill" && !customActive;
+
   return (
-    <div className="tt-bar">
-      <span className="tt-prompt">$</span>
-      <span className="tt-cmd">train</span>
-
-      <span className="tt-flag">--lang</span>
-      <select
-        {...selectProps}
-        value={lang}
-        aria-label="Language"
-        onChange={(e) => {
-          onLang(e.target.value);
-          afterSelect();
-        }}
-      >
+    <nav className="tt-bar" aria-label="Practice settings">
+      <div className="opts" role="group" aria-label="Language">
         {LANGUAGES.map((l) => (
-          <option key={l.id} value={l.id}>
+          <button
+            key={l.id}
+            className={`opt${lang === l.id ? " on" : ""}`}
+            aria-pressed={lang === l.id}
+            data-lang={l.id}
+            onClick={act(() => onLang(l.id))}
+          >
             {l.label}
-          </option>
+          </button>
         ))}
-      </select>
+      </div>
 
-      <span className="tt-flag">--division</span>
-      <select
-        {...selectProps}
-        value={division}
-        aria-label="Division"
-        onChange={(e) => {
-          onDivision(e.target.value);
-          afterSelect();
-        }}
-      >
+      <div className="opts" role="group" aria-label="Division">
         {DIVISIONS.map((d) => (
-          <option key={d.id} value={d.id}>
+          <button
+            key={d.id}
+            className={`opt${division === d.id ? " on" : ""}`}
+            aria-pressed={division === d.id}
+            data-division={d.id}
+            onClick={act(() => onDivision(d.id))}
+          >
             {d.label}
-          </option>
+          </button>
         ))}
-      </select>
+      </div>
 
-      <span className="tt-flag">--topic</span>
-      <select
-        {...selectProps}
-        value={topics.includes(topic) ? topic : "all"}
-        aria-label="Topic"
-        className="tt-select tt-select-topic"
-        disabled={mode === "drill"}
-        onChange={(e) => {
-          onTopic(e.target.value);
-          afterSelect();
-        }}
-      >
-        <option value="all">all</option>
-        {topics.map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </select>
+      <div className="opts topic-opt">
+        <label className="topic">
+          <span className="topic-key">topic</span>
+          <select
+            value={topics.includes(topic) ? topic : "all"}
+            aria-label="Topic"
+            disabled={drilling}
+            onPointerDown={() => {
+              pointerRef.current = true;
+            }}
+            onKeyDown={() => {
+              pointerRef.current = false;
+            }}
+            onChange={(e) => {
+              onTopic(e.target.value);
+              if (pointerRef.current) onRefocus?.();
+              pointerRef.current = false;
+            }}
+          >
+            <option value="all">all</option>
+            {topics.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="tt-pool">{loading || drilling ? "" : `${poolSize} snippet${poolSize === 1 ? "" : "s"}`}</span>
+      </div>
 
-      <span className="tt-pool">
-        {loading ? "loading…" : `${poolSize} snippet${poolSize === 1 ? "" : "s"}`}
-      </span>
-
-      <span className="tt-modes" role="group" aria-label="Practice mode">
+      <div className="opts modes" role="group" aria-label="Practice mode">
         {MODES.map((m) => (
           <button
             key={m.id}
-            className={`tt-mode${mode === m.id && !customActive ? " on" : ""}`}
+            className={`opt tt-mode${mode === m.id && !customActive ? " on" : ""}`}
             aria-pressed={mode === m.id && !customActive}
             title={m.hint}
             onClick={act(() => onMode(m.id))}
@@ -131,23 +113,14 @@ export default function Toolbar({
           </button>
         ))}
         <button
-          className={`tt-mode${customActive ? " on" : ""}`}
+          className={`opt tt-mode${customActive ? " on" : ""}`}
           aria-pressed={customActive}
           title="code you paste in"
           onClick={onCustom}
         >
-          custom
+          paste
         </button>
-      </span>
-
-      <span className="tt-bar-spacer" />
-
-      <button className="tt-btn" onClick={act(onNext)}>
-        next
-      </button>
-      <button className="tt-btn ghost" onClick={act(onRetry)}>
-        retry <kbd>esc</kbd>
-      </button>
-    </div>
+      </div>
+    </nav>
   );
 }

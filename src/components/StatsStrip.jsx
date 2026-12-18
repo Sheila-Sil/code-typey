@@ -2,34 +2,31 @@ import React from "react";
 import { fmtTime } from "../engine/stats.js";
 
 /**
- * The numbers worth glancing at mid-run, in one row under the code. Everything
- * else lives behind the analysis section — a wall of panels beside a six-line
- * snippet is noise while you're actually typing.
+ * One row of numbers under the code. It is the same row during a run and
+ * after it, so there is a single place to look and nothing is shown twice.
  */
 export default function StatsStrip({ live, elapsedMs, paused, best, total, typedCount }) {
   const cells = [
-    { key: "net", value: live.netWpm, label: "net wpm", big: true },
-    { key: "raw", value: live.rawWpm, label: "raw wpm", big: true, alt: true },
+    { key: "net", value: live.netWpm, label: "wpm", lead: true },
     { key: "acc", value: `${live.accuracy}%`, label: "accuracy" },
+    { key: "raw", value: live.rawWpm, label: "raw" },
     { key: "time", value: fmtTime(elapsedMs), label: paused ? "paused" : "time", dim: paused },
     { key: "chars", value: `${typedCount}/${total}`, label: "characters" },
     { key: "back", value: live.backspaces, label: "backspaces" },
   ];
+  if (best) cells.push({ key: "best", value: best.netWpm, label: "best", best: true });
 
   return (
-    <div className="tt-strip">
+    <dl className="tt-strip" aria-label="Live statistics">
       {cells.map((c) => (
-        <div className={`tt-strip-cell${c.dim ? " dim" : ""}`} key={c.key}>
-          <div className={`tt-strip-value${c.big ? " big" : ""}${c.alt ? " alt" : ""}`}>{c.value}</div>
-          <div className="tt-strip-label">{c.label}</div>
+        <div
+          className={`tt-strip-cell${c.lead ? " lead" : ""}${c.dim ? " dim" : ""}${c.best ? " best" : ""}`}
+          key={c.key}
+        >
+          <dt className="tt-strip-label">{c.label}</dt>
+          <dd className="tt-strip-value">{c.value}</dd>
         </div>
       ))}
-      {best && (
-        <div className="tt-strip-cell best">
-          <div className="tt-strip-value">{best.netWpm}</div>
-          <div className="tt-strip-label">best here</div>
-        </div>
-      )}
-    </div>
+    </dl>
   );
 }

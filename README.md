@@ -19,7 +19,7 @@ npm run dev      # http://localhost:5173
 npm run build    # static output in dist/
 npm run preview  # serve the built output
 npm run check    # corpus integrity + 50 engine unit tests
-npm run e2e      # 51 checks driving a real browser
+npm run e2e      # 53 checks driving a real browser
 ```
 
 `npm run check` needs nothing but Node. `npm run e2e` needs Playwright, deliberately kept
@@ -52,7 +52,7 @@ picking an existing snippet — far more repetitions of what you're bad at.
 language and division; it resets to `all` when either changes.
 
 **Syntax colouring** tints keywords, types, strings, numbers and comments: muted ahead of
-the cursor, full strength once typed. `colour off` in the title bar turns it off.
+the cursor, full strength once typed. "colour" in the header turns it off.
 
 **Personal bests are called out.** The result panel says whether a run set a new best for
 that language and division, and by how much, or how far off it was. Bests need 90% accuracy.
@@ -62,14 +62,26 @@ shift-timing, next-door key, wrong case or other.
 
 **Progress** plots WPM and accuracy over your last 40 runs with a rolling median.
 
-**The dashboard stays out of the way.** Code, one stats row, and everything else folded
-behind a collapsed section with four tabs.
+**The keyboard** sits under the code. It outlines the key for your next character, and the
+opposite-hand shift when one is needed, and flashes each press: ink if right, red if wrong.
+It is also the heatmap. Each keycap is split so the shifted and plain characters are
+coloured separately: missing `:` and missing `;` are different problems. It has three
+readings: **misses** (first-try error rate), **speed** (average time to reach the key) and
+**usage**. Hover a key for its numbers. "keyboard" in the header hides it.
+
+**The page stays out of the way.** Languages and divisions are plain one-click options;
+numbers sit in one row under the code. While the clock runs, everything except the code,
+the numbers and the keyboard fades back. Statistics sit below the keyboard in four
+sections: progress, mistakes (substitutions and your weakest keys), pace and history.
 
 **Profile** in `localStorage`: per-character error rates, transition timings, confusions,
 history, bests and settings. v1 profiles are migrated. The first visit follows the OS
-light/dark preference. "Reset profile" sits under stats → history and needs a second click.
+light/dark preference. "reset profile" sits at the foot of history and needs a second click.
 
-**Layouts:** QWERTY, Colemak, Dvorak — driving both the heatmap and the adjacency test
+**Two grounds:** a very dark brown and a cream, one amber accent. Type is Schibsted
+Grotesk and Fragment Mono, with ligatures off so `!=` stays two keys.
+
+**Layouts:** QWERTY, Colemak, Dvorak — driving both the keyboard and the adjacency test
 behind next-door-key classification.
 
 **Screen-reader usable.** A visually-hidden input takes the keystrokes; the lesson is
@@ -100,7 +112,9 @@ src/data/manifest.js            static corpus description (stays in the main bun
 src/data/<language>.js          snippet banks, one lazy chunk each
 src/data/fragments.js           drill building blocks
 src/data/layouts.js             qwerty / colemak / dvorak
-src/components/                 UI
+src/components/Keyboard.jsx     next-key guide and split-key heatmap
+src/components/                 the rest of the UI
+src/hooks/useWidth.js           charts draw at real pixel widths
 scripts/                        corpus linter, engine tests, browser test
 ```
 
